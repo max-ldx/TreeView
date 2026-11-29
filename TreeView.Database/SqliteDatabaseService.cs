@@ -94,10 +94,43 @@ public class SqliteDatabaseService(string connectionString) : IDatabaseService
         }
     }
 
-    public async Task<bool> GetTree(CancellationToken cancellationToken)
+    public async Task<Node?> GetRoot(CancellationToken cancellationToken)
     {
         await using var connection = await OpenConnectionAsync(cancellationToken);
-        return await Task.FromResult(true);
+
+        await using var getNodesCommand = connection.CreateCommand();
+        getNodesCommand.CommandText = "SELECT Id, ParentId, Name FROM Nodes;";
+
+        var reader = await getNodesCommand.ExecuteReaderAsync(cancellationToken);
+
+        Dictionary<int, Node> nodes = [];
+
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var node = new Node
+            {
+                Id = reader.GetInt32(0),
+                ParentId = reader.IsDBNull(1) ? null : reader.GetInt32(1),
+                Name = reader.GetString(2),
+            };
+
+            nodes.Add(node.Id, node);
+        }
+
+        Node? root = null;
+        foreach (var node in nodes.Values)
+        {
+            if (node.ParentId is null)
+            {
+                root = node;
+            }
+            else
+            {
+                nodes[node.ParentId.Value].Children.Add(node);
+            }
+        }
+
+        return root;
     }
 
     private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken)
