@@ -10,4 +10,8 @@
       <PackageReference Include="Microsoft.Data.Sqlite" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\TreeView.Domain\TreeView.Domain.csproj" />
+    </ItemGroup>
+
 </Project>

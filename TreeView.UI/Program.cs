@@ -1,3 +1,5 @@
+using TreeView.Database;
+using TreeView.Domain;
 using TreeView.UI.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,7 +8,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+var sqliteConnectionString = builder.Configuration.GetConnectionString("DefaultConnection") ??
+                             throw new InvalidOperationException("Default connection string not found");
+
+builder.Services.AddTransient<IDatabaseService, SqliteDatabaseService>(services =>
+    new SqliteDatabaseService(sqliteConnectionString));
+
 var app = builder.Build();
+
+using var scope = app.Services.CreateScope();
+var dbService = scope.ServiceProvider.GetRequiredService<IDatabaseService>();
+await dbService.EnsureInitializedAsync(CancellationToken.None);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
